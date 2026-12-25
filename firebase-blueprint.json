@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Lunes Host user account profile and resource quotas.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "coins": {
+          "type": "number"
+        },
+        "ramLimitMb": {
+          "type": "number"
+        },
+        "cpuLimitPercent": {
+          "type": "number"
+        },
+        "diskLimitMb": {
+          "type": "number"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "coins", "ramLimitMb", "cpuLimitPercent", "diskLimitMb", "theme", "createdAt", "updatedAt"]
+    },
+    "HostedServer": {
+      "title": "HostedServer",
+      "description": "A hosted Node.js, Python, or Minecraft game server managed in the panel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "egg": {
+          "type": "string",
+          "enum": ["nodejs", "python", "minecraft"]
+        },
+        "ramMb": {
+          "type": "number"
+        },
+        "cpuLimit": {
+          "type": "number"
+        },
+        "diskMb": {
+          "type": "number"
+        },
+        "node": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "port": {
+          "type": "number"
+        },
+        "publicUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["offline", "starting", "running", "stopping"]
+        },
+        "startupCommand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dockerImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "allocationsLimit": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "uptimeSeconds": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "egg", "ramMb", "cpuLimit", "diskMb", "node", "port", "publicUrl", "status", "startupCommand", "dockerImage", "allocationsLimit", "notes", "uptimeSeconds", "createdAt", "updatedAt"]
+    },
+    "ServerFile": {
+      "title": "ServerFile",
+      "description": "A file or folder stored in a hosted server workspace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "path": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "isFolder": { "type": "boolean" },
+        "content": { "type": "string", "minLength": 0, "maxLength": 200000 },
+        "sizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "path", "isFolder", "content", "sizeBytes", "createdAt", "updatedAt"]
+    },
+    "ServerDatabase": {
+      "title": "ServerDatabase",
+      "description": "A database instance attached to a hosted server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "host": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "port": { "type": "number" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "connectionsFrom": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "host", "port", "username", "connectionsFrom", "createdAt", "updatedAt"]
+    },
+    "ServerSchedule": {
+      "title": "ServerSchedule",
+      "description": "Automated cron schedule for a hosted server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "cron": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "action": { "type": "string", "enum": ["start", "restart", "stop", "backup"] },
+        "isActive": { "type": "boolean" },
+        "lastRunText": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "cron", "action", "isActive", "lastRunText", "createdAt", "updatedAt"]
+    },
+    "ServerSubuser": {
+      "title": "ServerSubuser",
+      "description": "Collaborator invited to manage a hosted server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "permissionsCount": { "type": "number" },
+        "roleLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "email", "permissionsCount", "roleLabel", "createdAt", "updatedAt"]
+    },
+    "ServerBackup": {
+      "title": "ServerBackup",
+      "description": "Backup archive record for a hosted server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sizeMb": { "type": "number" },
+        "isLocked": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["completed", "in_progress", "failed"] },
+        "checksum": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "sizeMb", "isLocked", "status", "checksum", "createdAt", "updatedAt"]
+    },
+    "ServerEnvVar": {
+      "title": "ServerEnvVar",
+      "description": "Startup environment variable for a hosted server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "key": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Z0-9_]+$" },
+        "value": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "key", "value", "description", "createdAt", "updatedAt"]
+    },
+    "ServerActivity": {
+      "title": "ServerActivity",
+      "description": "Audit log entry for actions executed on a server.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "event": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "actor": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "detail": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "ip": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "event", "actor", "detail", "ip", "createdAt", "updatedAt"]
+    },
+    "ConsoleLog": {
+      "title": "ConsoleLog",
+      "description": "Terminal output line recorded for a hosted server console.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "line": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "kind": { "type": "string", "enum": ["info", "command", "success", "warn", "error"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "line", "kind", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile with PII (email) restricted strictly to the owner."
+    },
+    "/servers/{serverId}": {
+      "schema": { "$ref": "#/entities/HostedServer" },
+      "description": "User-owned hosted game and application servers."
+    },
+    "/servers/{serverId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/ServerFile" },
+      "description": "Files and folders belonging to a hosted server."
+    },
+    "/servers/{serverId}/databases/{dbId}": {
+      "schema": { "$ref": "#/entities/ServerDatabase" },
+      "description": "Database instances configured for a hosted server."
+    },
+    "/servers/{serverId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ServerSchedule" },
+      "description": "Automated cron tasks configured for a hosted server."
+    },
+    "/servers/{serverId}/subusers/{subuserId}": {
+      "schema": { "$ref": "#/entities/ServerSubuser" },
+      "description": "Subusers granted access to a hosted server."
+    },
+    "/servers/{serverId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/ServerBackup" },
+      "description": "Backup archive records for a hosted server."
+    },
+    "/servers/{serverId}/envVars/{varId}": {
+      "schema": { "$ref": "#/entities/ServerEnvVar" },
+      "description": "Startup environment variables for a hosted server."
+    },
+    "/servers/{serverId}/activity/{logId}": {
+      "schema": { "$ref": "#/entities/ServerActivity" },
+      "description": "Immutable activity audit trail for a hosted server."
+    },
+    "/servers/{serverId}/consoleLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ConsoleLog" },
+      "description": "Persisted console terminal lines for a hosted server."
+    }
+  }
+}

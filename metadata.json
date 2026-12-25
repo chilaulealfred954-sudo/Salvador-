@@ -1,0 +1,6 @@
+{
+  "name": "PORTAL MOZ HOST",
+  "description": "PORTAL MOZ HOST — Hospedagem rápida em Moçambique para bots Node.js, Python e servidores Minecraft com consola em tempo real, gestão de ficheiros ZIP, sessões persistentes e pagamentos M-Pesa / e-Mola.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

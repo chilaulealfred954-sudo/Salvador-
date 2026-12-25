@@ -1,0 +1,29 @@
+[
+  {
+    "id": "pay-my283zuw-qezkfn",
+    "userId": "smoke_test_pay_user_001",
+    "userEmail": "smoke_pay@test.local",
+    "userName": "Smoke Test Pay",
+    "userPhotoURL": "",
+    "serverId": "",
+    "serverName": "",
+    "planId": "",
+    "planName": "",
+    "kind": "credits",
+    "method": "mpesa",
+    "payerPhone": "841234567",
+    "amountMt": 65,
+    "creditsToAdd": 100,
+    "daysToAdd": 0,
+    "txCode": "SMKTEST1798156765246",
+    "proofFilename": "pay-my283zuw-qezkfn.png",
+    "status": "pending",
+    "rejectReason": "",
+    "autoApproved": false,
+    "note": "",
+    "createdAt": "2026-12-24T23:59:25.257Z",
+    "updatedAt": "2026-12-24T23:59:25.257Z",
+    "resolvedAt": null,
+    "resolvedBy": ""
+  }
+]

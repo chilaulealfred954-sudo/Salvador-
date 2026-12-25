@@ -1,0 +1,402 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===== Global Primitives =====
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isServerOwner(serverId) {
+      return isVerified()
+        && exists(/databases/$(database)/documents/servers/$(serverId))
+        && get(/databases/$(database)/documents/servers/$(serverId)).data.ownerId == request.auth.uid;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    // ===== Validation Blueprints =====
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'coins', 'ramLimitMb', 'cpuLimitPercent', 'diskLimitMb', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'coins', 'ramLimitMb', 'cpuLimitPercent', 'diskLimitMb', 'theme', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isNonEmptyString(data.displayName, 100)
+        && isNonEmptyString(data.email, 160)
+        && data.email == request.auth.token.email
+        && isOptionalString(data.photoURL, 500)
+        && data.coins is number && data.coins >= 0 && data.coins <= 10000
+        && data.ramLimitMb is number && data.ramLimitMb >= 512 && data.ramLimitMb <= 32768
+        && data.cpuLimitPercent is number && data.cpuLimitPercent >= 50 && data.cpuLimitPercent <= 1600
+        && data.diskLimitMb is number && data.diskLimitMb >= 1024 && data.diskLimitMb <= 204800
+        && data.theme in ['dark', 'light']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServer(data, serverId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'egg', 'ramMb', 'cpuLimit', 'diskMb', 'node', 'port', 'publicUrl', 'status', 'startupCommand', 'dockerImage', 'allocationsLimit', 'notes', 'uptimeSeconds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'egg', 'ramMb', 'cpuLimit', 'diskMb', 'node', 'port', 'publicUrl', 'status', 'startupCommand', 'dockerImage', 'allocationsLimit', 'notes', 'uptimeSeconds', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == serverId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.name, 64)
+        && data.egg in ['nodejs', 'python', 'minecraft']
+        && data.ramMb in [512, 1024, 2048, 4096, 8192]
+        && data.cpuLimit is number && data.cpuLimit >= 50 && data.cpuLimit <= 400
+        && data.diskMb is number && data.diskMb >= 1024 && data.diskMb <= 40960
+        && isNonEmptyString(data.node, 64)
+        && data.port is number && data.port >= 1000 && data.port <= 65535
+        && isNonEmptyString(data.publicUrl, 160)
+        && data.status in ['offline', 'starting', 'running', 'stopping']
+        && isNonEmptyString(data.startupCommand, 200)
+        && isNonEmptyString(data.dockerImage, 120)
+        && data.allocationsLimit is number && data.allocationsLimit >= 1 && data.allocationsLimit <= 10
+        && isOptionalString(data.notes, 500)
+        && data.uptimeSeconds is number && data.uptimeSeconds >= 0 && data.uptimeSeconds <= 315360000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFile(data, fileId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'path', 'isFolder', 'content', 'sizeBytes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'path', 'isFolder', 'content', 'sizeBytes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == fileId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.path, 240)
+        && data.isFolder is bool
+        && isOptionalString(data.content, 200000)
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 5000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDatabase(data, dbId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'host', 'port', 'username', 'connectionsFrom', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'host', 'port', 'username', 'connectionsFrom', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == dbId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.name, 64)
+        && isNonEmptyString(data.host, 120)
+        && data.port is number && data.port >= 1000 && data.port <= 65535
+        && isNonEmptyString(data.username, 64)
+        && isNonEmptyString(data.connectionsFrom, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchedule(data, scheduleId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'cron', 'action', 'isActive', 'lastRunText', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'cron', 'action', 'isActive', 'lastRunText', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == scheduleId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.name, 80)
+        && isNonEmptyString(data.cron, 64)
+        && data.action in ['start', 'restart', 'stop', 'backup']
+        && data.isActive is bool
+        && isNonEmptyString(data.lastRunText, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubuser(data, subuserId) {
+      return data.keys().hasAll(['id', 'ownerId', 'email', 'permissionsCount', 'roleLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'email', 'permissionsCount', 'roleLabel', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == subuserId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.email, 160)
+        && data.permissionsCount is number && data.permissionsCount >= 1 && data.permissionsCount <= 50
+        && isNonEmptyString(data.roleLabel, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBackup(data, backupId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'sizeMb', 'isLocked', 'status', 'checksum', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'sizeMb', 'isLocked', 'status', 'checksum', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == backupId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.name, 80)
+        && data.sizeMb is number && data.sizeMb >= 0 && data.sizeMb <= 50000
+        && data.isLocked is bool
+        && data.status in ['completed', 'in_progress', 'failed']
+        && isNonEmptyString(data.checksum, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnvVar(data, varId) {
+      return data.keys().hasAll(['id', 'ownerId', 'key', 'value', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'key', 'value', 'description', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == varId
+        && isValidId(data.ownerId)
+        && data.key is string && data.key.size() >= 1 && data.key.size() <= 64 && data.key.matches('^[A-Z0-9_]+$')
+        && isOptionalString(data.value, 500)
+        && isOptionalString(data.description, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data, logId) {
+      return data.keys().hasAll(['id', 'ownerId', 'event', 'actor', 'detail', 'ip', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'event', 'actor', 'detail', 'ip', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.event, 80)
+        && isNonEmptyString(data.actor, 160)
+        && isOptionalString(data.detail, 240)
+        && isNonEmptyString(data.ip, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsoleLog(data, logId) {
+      return data.keys().hasAll(['id', 'ownerId', 'line', 'kind', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'line', 'kind', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.line, 400)
+        && data.kind in ['info', 'command', 'success', 'warn', 'error']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===== /users/{userId} (PII strictly isolated to owner) =====
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().coins == 100
+        && incoming().ramLimitMb == 4096
+        && incoming().cpuLimitPercent == 200
+        && incoming().diskLimitMb == 20480
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().coins == existing().coins
+        && incoming().ramLimitMb == existing().ramLimitMb
+        && incoming().cpuLimitPercent == existing().cpuLimitPercent
+        && incoming().diskLimitMb == existing().diskLimitMb
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // ===== /servers/{serverId} =====
+    match /servers/{serverId} {
+      allow get: if isVerified() && isValidId(serverId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(serverId)
+        && isValidServer(incoming(), serverId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(serverId)
+        && existing().ownerId == request.auth.uid
+        && isValidServer(incoming(), serverId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'uptimeSeconds', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['startupCommand', 'dockerImage', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'port', 'publicUrl', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startupCommand', 'dockerImage', 'uptimeSeconds', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(serverId) && existing().ownerId == request.auth.uid;
+
+      // ===== Subcollections (Master Gate via parent server owner check) =====
+      match /files/{fileId} {
+        allow get: if isValidId(fileId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(fileId)
+          && isValidFile(incoming(), fileId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if isValidId(fileId)
+          && isServerOwner(serverId)
+          && isValidFile(incoming(), fileId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'content', 'sizeBytes', 'updatedAt']);
+        allow delete: if isValidId(fileId) && isServerOwner(serverId);
+      }
+
+      match /databases/{dbId} {
+        allow get: if isValidId(dbId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(dbId)
+          && isValidDatabase(incoming(), dbId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if isValidId(dbId)
+          && isServerOwner(serverId)
+          && isValidDatabase(incoming(), dbId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['connectionsFrom', 'updatedAt']);
+        allow delete: if isValidId(dbId) && isServerOwner(serverId);
+      }
+
+      match /schedules/{scheduleId} {
+        allow get: if isValidId(scheduleId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(scheduleId)
+          && isValidSchedule(incoming(), scheduleId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if isValidId(scheduleId)
+          && isServerOwner(serverId)
+          && isValidSchedule(incoming(), scheduleId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'lastRunText', 'cron', 'action', 'updatedAt']);
+        allow delete: if isValidId(scheduleId) && isServerOwner(serverId);
+      }
+
+      match /subusers/{subuserId} {
+        allow get: if isValidId(subuserId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(subuserId)
+          && isValidSubuser(incoming(), subuserId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if isValidId(subuserId)
+          && isServerOwner(serverId)
+          && isValidSubuser(incoming(), subuserId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['permissionsCount', 'roleLabel', 'updatedAt']);
+        allow delete: if isValidId(subuserId) && isServerOwner(serverId);
+      }
+
+      match /backups/{backupId} {
+        allow get: if isValidId(backupId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(backupId)
+          && isValidBackup(incoming(), backupId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if isValidId(backupId)
+          && isServerOwner(serverId)
+          && isValidBackup(incoming(), backupId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isLocked', 'status', 'updatedAt']);
+        allow delete: if isValidId(backupId) && isServerOwner(serverId) && existing().isLocked == false;
+      }
+
+      match /envVars/{varId} {
+        allow get: if isValidId(varId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(varId)
+          && isValidEnvVar(incoming(), varId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if isValidId(varId)
+          && isServerOwner(serverId)
+          && isValidEnvVar(incoming(), varId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['value', 'description', 'updatedAt']);
+        allow delete: if isValidId(varId) && isServerOwner(serverId);
+      }
+
+      match /activity/{logId} {
+        allow get: if isValidId(logId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(logId)
+          && isValidActivity(incoming(), logId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if false;
+        allow delete: if isValidId(logId) && isServerOwner(serverId);
+      }
+
+      match /consoleLogs/{logId} {
+        allow get: if isValidId(logId) && isServerOwner(serverId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(logId)
+          && isValidConsoleLog(incoming(), logId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isServerOwner(serverId);
+        allow update: if false;
+        allow delete: if isValidId(logId) && isServerOwner(serverId);
+      }
+    }
+  }
+}
